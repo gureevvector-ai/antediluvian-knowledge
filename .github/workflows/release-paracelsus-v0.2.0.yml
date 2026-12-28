@@ -1,0 +1,40 @@
+name: Publish Paracelsus C v0.2.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'paracelsus-c/RELEASE.md'
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'gureevvector-ai/antediluvian-knowledge' && github.event.before == '426e0d2c1624b3a300636c22324376c642664abf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify the release and reproduce all 24 comparisons
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          work="$(mktemp -d)"
+          unzip -q paracelsus-c/Origins-09-Paracelsus-C-Data.zip -d "$work"
+          cd "$work"
+          sha256sum results/* > before.sha256
+          node verify.cjs
+          sha256sum --check before.sha256
+      - name: Publish the verified commit and attach PDF, ZIP and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.2.0 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'v0.2.0 · Парацельс C. Проверка теней по снимкам LROC' \
+            --notes-file paracelsus-c/RELEASE.md \
+            paracelsus-c/Origins-09-Paracelsus-C-RU.pdf \
+            paracelsus-c/Origins-09-Paracelsus-C-Data.zip SHA256SUMS

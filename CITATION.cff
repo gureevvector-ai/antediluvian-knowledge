@@ -1,9 +1,10 @@
 cff-version: 1.2.0
 message: "Укажите GUREEV VECTOR (@gureevvector-ai) как автора исследования и ChatGPT (OpenAI) как ИИ-соавтора текста."
 type: dataset
-title: "Предания о сотворении человека и передаче допотопного знания. Месопотамские и енохические источники в сравнительной перспективе"
+title: "Исследования GUREEV VECTOR. Предания о сотворении человека и анализ снимков кратера Парацельс C"
 authors:
   - name: "GUREEV VECTOR"
     website: "https://github.com/gureevvector-ai"
-version: "0.1.0"
-date-released: "2026-12-27"
+version: "0.2.0"
+date-released: "2026-12-28"
+repository-code: "https://github.com/gureevvector-ai/antediluvian-knowledge"
