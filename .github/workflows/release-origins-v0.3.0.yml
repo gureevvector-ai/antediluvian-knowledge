@@ -1,0 +1,55 @@
+name: Verify and publish origins v0.3.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'origins-genomics/RELEASE.md'
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'gureevvector-ai/antediluvian-knowledge' && github.event.before == '3554e2ea0c90378aeef28709c3a97bd3e09cad39'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check manifests and reproduce archived results
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          /usr/bin/python3 origins-genomics/verify.py
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Publish the verified commit and check the downloaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: origins-genomics
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          assets=(GV-*.pdf GV-*.zip README.md VALIDATION.md RELEASE.md verify.py SHA256SUMS)
+          test "${#assets[@]}" -eq 15
+          gh release create v0.3.0 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'v0.3.0 · Происхождение человека и генетический код' \
+            --notes-file RELEASE.md "${assets[@]}"
+          gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" \
+            --json url,tagName,isDraft,isPrerelease,assets > "$RUNNER_TEMP/release.json"
+          jq -e '(.tagName == "v0.3.0") and (.isDraft == false) and (.isPrerelease == false) and ((.assets | length) == 15)' "$RUNNER_TEMP/release.json"
+          jq -r '.url, .assets[].name' "$RUNNER_TEMP/release.json"
+          dest="$(mktemp -d)"
+          gh release download v0.3.0 --repo "$GITHUB_REPOSITORY" --dir "$dest"
+          cmp SHA256SUMS "$dest/SHA256SUMS"
+          (cd "$dest" && sha256sum --check SHA256SUMS)
